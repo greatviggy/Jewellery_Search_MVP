@@ -8,7 +8,7 @@ let weights = {
     pendant: 0.4,
     color: 0.1
 };
-let confidenceThreshold = 0.7;
+let confidenceThreshold = 0.70;
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', async () => {
@@ -109,11 +109,11 @@ function updateWeights() {
 }
 
 function updateConfidenceThreshold() {
-    const threshold = parseFloat(document.getElementById('confidenceThreshold').value);
-    confidenceThreshold = threshold;
+    const thresholdPercent = parseFloat(document.getElementById('confidenceThreshold').value);
+    confidenceThreshold = thresholdPercent / 100;  // Convert 0-100 to 0-1
     
     // Update display
-    document.getElementById('confidenceThresholdValue').textContent = (threshold * 100).toFixed(0) + '%';
+    document.getElementById('confidenceThresholdValue').textContent = thresholdPercent + '%';
 }
 
 async function performSearch() {
