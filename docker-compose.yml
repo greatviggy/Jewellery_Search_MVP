@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  jewellery-search:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jewellery-search-api
+    ports:
+      - "8000:8000"
+    environment:
+      - USE_CUDA=0  # Set to 1 for GPU support (requires nvidia-docker)
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./data:/app/data           # Persist indexes and metadata
+      - ./images:/app/images       # Mount images directory (optional)
+    restart: unless-stopped
+    # To use GPU, uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+# Usage:
+# docker-compose up -d         # Start service
+# docker-compose logs -f       # View logs
+# docker-compose down          # Stop service

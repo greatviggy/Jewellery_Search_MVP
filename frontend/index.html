@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jewellery Image Search</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>💍 Jewellery Image Search</h1>
+                <p class="subtitle">Find similar jewellery using AI-powered image similarity</p>
+            </div>
+            <div class="status-badge" id="statusBadge">
+                <span id="statusText">Loading...</span>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-button active" data-tab="search">🔍 Search</button>
+            <button class="tab-button" data-tab="upload">📤 Upload Images</button>
+            <button class="tab-button" data-tab="gallery">🖼️ Gallery</button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            
+            <!-- Search Tab -->
+            <section id="search-tab" class="tab-content active">
+                <div class="container">
+                    <h2>Find Similar Jewellery</h2>
+                    
+                    <!-- Upload Area -->
+                    <div class="upload-area" id="searchUploadArea">
+                        <div class="upload-placeholder">
+                            <span class="upload-icon">📸</span>
+                            <p>Drag & drop an image here or click to browse</p>
+                            <p class="text-small">Supported: JPG, PNG, BMP, TIFF</p>
+                        </div>
+                        <input type="file" id="searchImageInput" class="file-input" accept="image/*">
+                    </div>
+
+                    <!-- Weight Controls -->
+                    <div class="controls-section">
+                        <h3>Adjust Similarity Weights</h3>
+                        <div class="weight-controls">
+                            <div class="weight-control">
+                                <label for="shapeWeight">
+                                    <span class="weight-label">🔗 Chain/Shape Weight</span>
+                                    <span class="weight-value" id="shapeWeightValue">0.50</span>
+                                </label>
+                                <input type="range" id="shapeWeight" min="0" max="1" step="0.05" value="0.5" class="slider">
+                                <p class="help-text">Focus on chain/necklace structure</p>
+                            </div>
+
+                            <div class="weight-control">
+                                <label for="pendantWeight">
+                                    <span class="weight-label">💎 Pendant Weight</span>
+                                    <span class="weight-value" id="pendantWeightValue">0.40</span>
+                                </label>
+                                <input type="range" id="pendantWeight" min="0" max="1" step="0.05" value="0.4" class="slider">
+                                <p class="help-text">Focus on pendant/gemstone design</p>
+                            </div>
+
+                            <div class="weight-control">
+                                <label for="colorWeight">
+                                    <span class="weight-label">🎨 Color Weight</span>
+                                    <span class="weight-value" id="colorWeightValue">0.10</span>
+                                </label>
+                                <input type="range" id="colorWeight" min="0" max="1" step="0.05" value="0.1" class="slider">
+                                <p class="help-text">Focus on color/material properties</p>
+                            </div>
+                        </div>
+
+                        <div class="weight-info">
+                            <p><strong>Total Weight:</strong> <span id="totalWeight">1.00</span></p>
+                            <p class="text-small">Weights are normalized automatically</p>
+                        </div>
+                    </div>
+
+                    <!-- Search Button -->
+                    <div class="button-group">
+                        <button id="searchButton" class="btn btn-primary" disabled>
+                            <span id="searchButtonText">🔍 Search Similar Images</span>
+                        </button>
+                        <button id="resetButton" class="btn btn-secondary">Reset</button>
+                    </div>
+
+                    <!-- Loading Indicator -->
+                    <div id="searchLoading" class="loading" style="display: none;">
+                        <div class="spinner"></div>
+                        <p>Searching for similar images...</p>
+                    </div>
+
+                    <!-- Results Section -->
+                    <div id="searchResults" class="results-section" style="display: none;">
+                        <h3>Top 5 Similar Results</h3>
+                        <div id="resultsGrid" class="results-grid">
+                            <!-- Results populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- No Results Message -->
+                    <div id="noResultsMessage" class="message-box" style="display: none;">
+                        <p>🎨 No results found. Make sure there are indexed images in the database.</p>
+                    </div>
+
+                    <!-- Error Message -->
+                    <div id="searchErrorMessage" class="error-message" style="display: none;">
+                        <p id="searchErrorText"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Upload Tab -->
+            <section id="upload-tab" class="tab-content">
+                <div class="container">
+                    <h2>Upload and Index Images</h2>
+                    
+                    <div class="upload-area" id="batchUploadArea">
+                        <div class="upload-placeholder">
+                            <span class="upload-icon">📁</span>
+                            <p>Drag & drop multiple images here or click to browse</p>
+                            <p class="text-small">Supported: JPG, PNG, BMP, TIFF (max 100 images)</p>
+                        </div>
+                        <input type="file" id="batchImageInput" class="file-input" accept="image/*" multiple>
+                    </div>
+
+                    <!-- Upload Progress -->
+                    <div id="uploadProgress" class="progress-section" style="display: none;">
+                        <h3>Upload Progress</h3>
+                        <div class="progress-items" id="progressItems">
+                            <!-- Progress items populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Upload Stats -->
+                    <div id="uploadStats" class="stats-box" style="display: none;">
+                        <div class="stat-item">
+                            <span class="stat-label">Uploaded</span>
+                            <span class="stat-value" id="uploadedCount">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Failed</span>
+                            <span class="stat-value" id="failedCount">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Total Indexed</span>
+                            <span class="stat-value" id="totalIndexedCount">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Upload Error Message -->
+                    <div id="uploadErrorMessage" class="error-message" style="display: none;">
+                        <p id="uploadErrorText"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Gallery Tab -->
+            <section id="gallery-tab" class="tab-content">
+                <div class="container">
+                    <h2>Indexed Images Gallery</h2>
+                    
+                    <!-- Gallery Controls -->
+                    <div class="gallery-controls">
+                        <button id="galleryRefreshButton" class="btn btn-secondary">🔄 Refresh</button>
+                        <button id="galleryClearButton" class="btn btn-danger">🗑️ Clear All</button>
+                    </div>
+
+                    <!-- Gallery Loading -->
+                    <div id="galleryLoading" class="loading" style="display: none;">
+                        <div class="spinner"></div>
+                        <p>Loading gallery...</p>
+                    </div>
+
+                    <!-- Gallery Grid -->
+                    <div id="galleryGrid" class="gallery-grid">
+                        <!-- Images populated by JS -->
+                    </div>
+
+                    <!-- Gallery Empty Message -->
+                    <div id="galleryEmptyMessage" class="message-box" style="display: none;">
+                        <p>📷 No images indexed yet. Upload some images first!</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🚀 Powered by DINOv2 embeddings and FAISS vector search</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
