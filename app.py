@@ -26,7 +26,7 @@ import os
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Query
+from fastapi import FastAPI, UploadFile, File, HTTPException, Query, Form
 from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -189,15 +189,15 @@ async def upload_image(file: UploadFile = File(...)):
 @app.post("/search")
 async def search_image(
     file: UploadFile = File(...),
-    shape_weight: float = Query(None),
-    pendant_weight: float = Query(None),
-    color_weight: float = Query(None),
-    confidence_threshold: float = Query(0.0)
+    shape_weight: float = Form(None),
+    pendant_weight: float = Form(None),
+    color_weight: float = Form(None),
+    confidence_threshold: float = Form(0.0)
 ):
     """
     Search for similar images.
     
-    Query Parameters:
+    Form Parameters:
         shape_weight: Custom weight for shape similarity (0-1)
         pendant_weight: Custom weight for pendant similarity (0-1)
         color_weight: Custom weight for color similarity (0-1)
@@ -244,7 +244,12 @@ async def search_image(
         )
         
         # Filter results by confidence threshold
+        print(f"DEBUG: confidence_threshold = {confidence_threshold}, type = {type(confidence_threshold)}")
+        print(f"DEBUG: Total results before filtering: {len(results)}")
         filtered_results = [r for r in results if r["score"] >= confidence_threshold]
+        print(f"DEBUG: Total results after filtering: {len(filtered_results)}")
+        for idx, r in enumerate(filtered_results[:3]):  # Show first 3
+            print(f"DEBUG: Result {idx}: score={r['score']}, threshold={confidence_threshold}, passes={r['score'] >= confidence_threshold}")
         
         # Format results
         formatted_results = [
