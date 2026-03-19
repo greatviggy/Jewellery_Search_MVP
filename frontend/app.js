@@ -8,6 +8,7 @@ let weights = {
     pendant: 0.4,
     color: 0.1
 };
+let confidenceThreshold = 0.7;
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', async () => {
@@ -38,6 +39,9 @@ function initializeEventListeners() {
     document.getElementById('shapeWeight').addEventListener('input', updateWeights);
     document.getElementById('pendantWeight').addEventListener('input', updateWeights);
     document.getElementById('colorWeight').addEventListener('input', updateWeights);
+
+    // Confidence threshold slider
+    document.getElementById('confidenceThreshold').addEventListener('input', updateConfidenceThreshold);
 
     // Upload tab
     document.getElementById('batchUploadArea').addEventListener('click', () => {
@@ -104,6 +108,14 @@ function updateWeights() {
     document.getElementById('totalWeight').textContent = total.toFixed(2);
 }
 
+function updateConfidenceThreshold() {
+    const threshold = parseFloat(document.getElementById('confidenceThreshold').value);
+    confidenceThreshold = threshold;
+    
+    // Update display
+    document.getElementById('confidenceThresholdValue').textContent = (threshold * 100).toFixed(0) + '%';
+}
+
 async function performSearch() {
     if (!currentImageFile) {
         showError('searchErrorMessage', 'Please select an image first');
@@ -115,6 +127,7 @@ async function performSearch() {
     formData.append('shape_weight', weights.shape);
     formData.append('pendant_weight', weights.pendant);
     formData.append('color_weight', weights.color);
+    formData.append('confidence_threshold', confidenceThreshold);
 
     // Show loading
     document.getElementById('searchLoading').style.display = 'block';
@@ -155,12 +168,19 @@ function displayResults(results) {
     const grid = document.getElementById('resultsGrid');
     grid.innerHTML = '';
 
+    // Add threshold info header
+    const thresholdInfo = document.createElement('div');
+    thresholdInfo.className = 'threshold-info';
+    thresholdInfo.innerHTML = `<p>Showing results with confidence ≥ ${(confidenceThreshold * 100).toFixed(0)}% | Found: ${results.length} match(es)</p>`;
+    grid.parentElement.insertBefore(thresholdInfo, grid);
+
     results.forEach((result, index) => {
         const card = document.createElement('div');
         card.className = 'result-card';
         if (index === 0) card.classList.add('top-match');
 
         const imageUrl = `${API_URL}/images/${result.image_id}`;
+        const finalScore = result.score * 100;
         
         card.innerHTML = `
             <img src="${imageUrl}" alt="${result.filename}" class="result-image" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Crect fill=%22%23e9ecef%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23999%22%3EImage not found%3C/text%3E%3C/svg%3E'">
@@ -180,7 +200,7 @@ function displayResults(results) {
                         <span class="score-value">${(result.color_score * 100).toFixed(1)}%</span>
                     </div>
                     <div class="final-score">
-                        Final Score: ${(result.score * 100).toFixed(1)}%
+                        Final Score: ${finalScore.toFixed(1)}%
                     </div>
                 </div>
             </div>

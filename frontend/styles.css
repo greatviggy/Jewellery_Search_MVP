@@ -249,6 +249,28 @@ h3 {
     font-weight: 600;
 }
 
+.threshold-control {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.1) 0%, rgba(var(--primary-rgb), 0.05) 100%);
+    border-radius: 8px;
+    border-left: 4px solid var(--primary-color);
+}
+
+.threshold-control label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.threshold-control .slider {
+    margin: 0.75rem 0;
+}
+
 .slider {
     -webkit-appearance: none;
     appearance: none;
@@ -383,6 +405,21 @@ h3 {
 /* Results Grid */
 .results-section {
     margin-top: 2rem;
+}
+
+.threshold-info {
+    background: linear-gradient(135deg, var(--success-color) 0%, rgba(76, 175, 80, 0.8) 100%);
+    color: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    text-align: center;
+    font-weight: 500;
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+}
+
+.threshold-info p {
+    margin: 0;
 }
 
 .results-grid {

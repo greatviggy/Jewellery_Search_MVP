@@ -191,7 +191,8 @@ async def search_image(
     file: UploadFile = File(...),
     shape_weight: float = Query(None),
     pendant_weight: float = Query(None),
-    color_weight: float = Query(None)
+    color_weight: float = Query(None),
+    confidence_threshold: float = Query(0.0)
 ):
     """
     Search for similar images.
@@ -200,9 +201,10 @@ async def search_image(
         shape_weight: Custom weight for shape similarity (0-1)
         pendant_weight: Custom weight for pendant similarity (0-1)
         color_weight: Custom weight for color similarity (0-1)
+        confidence_threshold: Minimum confidence score to include results (0-1, default: 0.0)
     
     Returns:
-        - results: List of top-5 similar images with scores
+        - results: List of similar images with scores above threshold
         - query_info: Metadata about the query
     """
     try:
@@ -241,6 +243,9 @@ async def search_image(
             color_weight=color_weight
         )
         
+        # Filter results by confidence threshold
+        filtered_results = [r for r in results if r["score"] >= confidence_threshold]
+        
         # Format results
         formatted_results = [
             {
@@ -252,7 +257,7 @@ async def search_image(
                 "pendant_score": round(r["pendant_score"], 4),
                 "color_score": round(r["color_score"], 4)
             }
-            for idx, r in enumerate(results)
+            for idx, r in enumerate(filtered_results)
         ]
         
         return {
