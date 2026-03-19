@@ -5,6 +5,7 @@ This module extends preprocessing.py with optional computation of:
 2. Texture/finish descriptors
 3. Ensemble embeddings
 4. Improved region extraction
+5. Rotation normalization (detect and correct tilted jewelry)
 
 Key Design:
 - All new features are OPTIONAL and stored separately
@@ -23,6 +24,7 @@ Usage:
     features['texture']  # New: Texture descriptor
     features['ensemble']  # New: Multi-model embedding
     features['regions_improved']  # New: Better segmentation
+    features['rotation']  # New: Rotation correction info
 """
 
 import cv2
@@ -36,7 +38,9 @@ def preprocess_image_enhanced(
     compute_colors: bool = True,
     compute_texture: bool = True,
     compute_ensemble: bool = False,
-    compute_regions: bool = True
+    compute_regions: bool = True,
+    apply_rotation_normalization: bool = False,
+    rotation_max_angle: float = 45.0
 ) -> Dict:
     """Enhanced preprocessing with optional advanced features (backward compatible).
     
@@ -45,6 +49,7 @@ def preprocess_image_enhanced(
     - Texture descriptors (finish, sparkle, patterns)
     - Ensemble embeddings (multiple models)
     - Improved region segmentation
+    - Rotation normalization (detect and correct tilted jewelry)
     
     All features are optional and can be disabled for performance.
     Original preprocessing still included and works unchanged.
@@ -55,6 +60,8 @@ def preprocess_image_enhanced(
         compute_texture: Extract texture descriptors [default: True]
         compute_ensemble: Generate ensemble embeddings [default: False, slower]
         compute_regions: Use improved region extraction [default: True]
+        apply_rotation_normalization: Detect and correct tilted jewelry [default: False]
+        rotation_max_angle: Max angle to correct (degrees) [default: 45.0]
     
     Returns:
         Dict with keys:
@@ -62,6 +69,10 @@ def preprocess_image_enhanced(
             - 'image': Resized full image (384, 384, 3)
             - 'chain_region': Chain region (top 60%)
             - 'pendant_region': Pendant region (bottom 40%)
+            
+            # Optional rotation normalization:
+            - 'rotation_applied': Boolean flag if rotation was corrected
+            - 'rotation_angle': Detected angle in degrees
             
             # Optional color features:
             - 'color_features': Dict with hsv_hist, lab_hist, dominant_colors, metal_tone
@@ -89,6 +100,19 @@ def preprocess_image_enhanced(
     if len(image.shape) == 3 and image.shape[2] == 3:
         image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     
+    # Apply rotation normalization BEFORE preprocessing (on high-res image for better detection)
+    rotation_applied = False
+    detected_angle = 0.0
+    if apply_rotation_normalization:
+        try:
+            from utils.rotation_correction import normalize_jewelry_orientation
+            image, detected_angle, rotation_applied = normalize_jewelry_orientation(
+                image, 
+                max_angle=rotation_max_angle
+            )
+        except Exception as e:
+            print(f"Warning: Could not apply rotation normalization: {e}")
+    
     # Original preprocessing (always done)
     image_resized, chain_region, pendant_region = preprocess_image(image)
     
@@ -96,6 +120,8 @@ def preprocess_image_enhanced(
         'image': image_resized,
         'chain_region': chain_region,
         'pendant_region': pendant_region,
+        'rotation_applied': rotation_applied,
+        'rotation_angle': detected_angle,
     }
     
     # Optional: Enhanced color features
@@ -188,6 +214,11 @@ def prepare_metadata_with_new_features(
     # Add ensemble embedding info (optional, actual embeddings stored separately)
     if preprocess_result.get('use_ensemble'):
         metadata['ensemble_enabled'] = True
+    
+    # Add rotation normalization info (optional)
+    if preprocess_result.get('rotation_applied'):
+        metadata['rotation_corrected'] = True
+        metadata['rotation_angle_detected'] = float(preprocess_result.get('rotation_angle', 0.0))
     
     # Add improved regions info (optional)
     if 'regions_improved' in preprocess_result:

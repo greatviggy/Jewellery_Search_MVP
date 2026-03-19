@@ -92,6 +92,31 @@ TEXTURE_EDGE_DENSITY_SATIN = float(os.getenv("TEXTURE_EDGE_DENSITY_SATIN", "0.25
 use_adaptive_regions = os.getenv("USE_ADAPTIVE_REGIONS", "false").lower() == "true"
 
 # ============================================================================
+# ROTATION NORMALIZATION SETTINGS
+# ============================================================================
+
+# Detect and correct tilted jewelry images for better matching
+# Disabled by default (zero impact on existing system)
+ENABLE_ROTATION_NORMALIZATION = os.getenv(
+    "ENABLE_ROTATION_NORMALIZATION", 
+    "false"
+).lower() == "true"
+
+# Maximum angle to correct (degrees). Angles beyond this are treated as
+# intentional poses and not corrected. Default: 45°
+ROTATION_MAX_ANGLE = float(os.getenv("ROTATION_MAX_ANGLE", "45.0"))
+
+# Background color for padding when rotating (RGB in cv2: BGR)
+# White: (255, 255, 255) - default for jewelry
+ROTATION_BACKGROUND_COLOR = tuple(
+    int(x) for x in os.getenv("ROTATION_BACKGROUND_COLOR", "255,255,255").split(",")
+)
+
+# weight for rotation penalty in ranking (if enabled alongside other features)
+# Used to slightly prefer images that didn't require rotation correction
+WEIGHT_ROTATION_PENALTY = float(os.getenv("WEIGHT_ROTATION_PENALTY", "0.0"))
+
+# ============================================================================
 # QUICKSTART CONFIGS (commented examples)
 # ============================================================================
 
@@ -125,6 +150,7 @@ def get_enabled_features() -> dict:
         'texture_detection': ENABLE_TEXTURE_DETECTION,
         'ensemble_embedding': ENABLE_ENSEMBLE_EMBEDDING,
         'improved_regions': ENABLE_IMPROVED_REGIONS,
+        'rotation_normalization': ENABLE_ROTATION_NORMALIZATION,
     }
 
 
@@ -140,6 +166,7 @@ def get_active_weights() -> dict:
         'ensemble': WEIGHT_ENSEMBLE if WEIGHT_ENSEMBLE > 0 else None,
         'dominant_colors': WEIGHT_DOMINANT_COLORS if WEIGHT_DOMINANT_COLORS > 0 else None,
         'metal_tone': WEIGHT_METAL_TONE if WEIGHT_METAL_TONE > 0 else None,
+        'rotation_penalty': WEIGHT_ROTATION_PENALTY if WEIGHT_ROTATION_PENALTY > 0 else None,
     }
 
 

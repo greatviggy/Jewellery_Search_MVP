@@ -41,13 +41,14 @@ def process_image_with_features(image: np.ndarray) -> Dict:
     Returns:
         Dict with all available features:
             - Original: image, chain_region, pendant_region
-            - Optional: color_features, texture_features, regions_improved, etc
+            - Optional: color_features, texture_features, regions_improved, rotation info, etc
     """
     # Determine which features to compute
     compute_colors = econfig.ENABLE_ENHANCED_COLORS
     compute_texture = econfig.ENABLE_TEXTURE_DETECTION
     compute_ensemble = econfig.ENABLE_ENSEMBLE_EMBEDDING
     compute_regions = econfig.ENABLE_IMPROVED_REGIONS
+    apply_rotation = econfig.ENABLE_ROTATION_NORMALIZATION
     
     # Process image with requested features
     features = preprocess_image_enhanced(
@@ -55,7 +56,9 @@ def process_image_with_features(image: np.ndarray) -> Dict:
         compute_colors=compute_colors,
         compute_texture=compute_texture,
         compute_ensemble=compute_ensemble,
-        compute_regions=compute_regions
+        compute_regions=compute_regions,
+        apply_rotation_normalization=apply_rotation,
+        rotation_max_angle=econfig.ROTATION_MAX_ANGLE
     )
     
     # Add feature availability info
