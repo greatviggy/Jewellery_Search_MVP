@@ -166,6 +166,13 @@ async function performSearch() {
 
 function displayResults(results) {
     const grid = document.getElementById('resultsGrid');
+    
+    // Remove any existing threshold info from previous searches
+    const existingThresholdInfo = grid.parentElement.querySelector('.threshold-info');
+    if (existingThresholdInfo) {
+        existingThresholdInfo.remove();
+    }
+    
     grid.innerHTML = '';
 
     // Add threshold info header
@@ -223,6 +230,12 @@ function resetSearch() {
     document.getElementById('searchResults').style.display = 'none';
     document.getElementById('noResultsMessage').style.display = 'none';
     document.getElementById('searchErrorMessage').style.display = 'none';
+    
+    // Clear threshold info
+    const existingThresholdInfo = document.getElementById('resultsGrid').parentElement.querySelector('.threshold-info');
+    if (existingThresholdInfo) {
+        existingThresholdInfo.remove();
+    }
 }
 
 // Upload Tab Functions
