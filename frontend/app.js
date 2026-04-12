@@ -1,14 +1,13 @@
 // Configuration
-const API_URL = 'http://localhost:8001';
+const API_URL = 'http://localhost:8082';
 
 // State
 let currentImageFile = null;
 let weights = {
     shape: 0.5,
-    pendant: 0.4,
-    color: 0.1
+    pendant: 0.2,
+    color: 0.3
 };
-let confidenceThreshold = 0.70;
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', async () => {
@@ -25,8 +24,13 @@ function initializeEventListeners() {
     });
 
     // Search tab
-    document.getElementById('searchUploadArea').addEventListener('click', () => {
-        document.getElementById('searchImageInput').click();
+    const searchUploadArea = document.getElementById('searchUploadArea');
+    searchUploadArea.addEventListener('click', () => {
+        const input = document.getElementById('searchImageInput');
+        if (input) {
+            input.value = ''; // Reset to allow re-selecting the same file
+            input.click();
+        }
     });
     document.getElementById('searchUploadArea').addEventListener('dragover', handleDragOver);
     document.getElementById('searchUploadArea').addEventListener('drop', (e) => handleDrop(e, 'search'));
@@ -40,12 +44,14 @@ function initializeEventListeners() {
     document.getElementById('pendantWeight').addEventListener('input', updateWeights);
     document.getElementById('colorWeight').addEventListener('input', updateWeights);
 
-    // Confidence threshold slider
-    document.getElementById('confidenceThreshold').addEventListener('input', updateConfidenceThreshold);
-
     // Upload tab
-    document.getElementById('batchUploadArea').addEventListener('click', () => {
-        document.getElementById('batchImageInput').click();
+    const batchUploadArea = document.getElementById('batchUploadArea');
+    batchUploadArea.addEventListener('click', () => {
+        const input = document.getElementById('batchImageInput');
+        if (input) {
+            input.value = '';
+            input.click();
+        }
     });
     document.getElementById('batchUploadArea').addEventListener('dragover', handleDragOver);
     document.getElementById('batchUploadArea').addEventListener('drop', (e) => handleDrop(e, 'batch'));
@@ -81,14 +87,22 @@ function handleSearchImageSelect(event) {
         currentImageFile = file;
         document.getElementById('searchButton').disabled = false;
         
-        // Update upload area to show selected file
-        const uploadArea = document.getElementById('searchUploadArea');
-        uploadArea.style.borderColor = 'var(--success-color)';
-        uploadArea.querySelector('.upload-placeholder').innerHTML = `
-            <span class="upload-icon">✓</span>
-            <p><strong>${file.name}</strong></p>
-            <p class="text-small">Ready to search</p>
-        `;
+        // Read and display image preview
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const uploadArea = document.getElementById('searchUploadArea');
+            uploadArea.style.borderColor = 'var(--success-color)';
+            uploadArea.innerHTML = `
+                <div class="image-preview">
+                    <img src="${e.target.result}" alt="Preview">
+                    <div class="preview-overlay">
+                        <div class="preview-filename">${file.name}</div>
+                        <div class="change-image">Click to change</div>
+                    </div>
+                </div>
+            `;
+        };
+        reader.readAsDataURL(file);
     }
 }
 
@@ -108,14 +122,6 @@ function updateWeights() {
     document.getElementById('totalWeight').textContent = total.toFixed(2);
 }
 
-function updateConfidenceThreshold() {
-    const thresholdPercent = parseFloat(document.getElementById('confidenceThreshold').value);
-    confidenceThreshold = thresholdPercent / 100;  // Convert 0-100 to 0-1
-    
-    // Update display
-    document.getElementById('confidenceThresholdValue').textContent = thresholdPercent + '%';
-}
-
 async function performSearch() {
     if (!currentImageFile) {
         showError('searchErrorMessage', 'Please select an image first');
@@ -127,7 +133,6 @@ async function performSearch() {
     formData.append('shape_weight', weights.shape);
     formData.append('pendant_weight', weights.pendant);
     formData.append('color_weight', weights.color);
-    formData.append('confidence_threshold', confidenceThreshold);
 
     // Show loading
     document.getElementById('searchLoading').style.display = 'block';
@@ -178,8 +183,20 @@ function displayResults(results) {
     // Add threshold info header
     const thresholdInfo = document.createElement('div');
     thresholdInfo.className = 'threshold-info';
-    thresholdInfo.innerHTML = `<p>Showing results with confidence ≥ ${(confidenceThreshold * 100).toFixed(0)}% | Found: ${results.length} match(es)</p>`;
+    thresholdInfo.innerHTML = `<p>Found: ${results.length} match(es) | Sorted by relevance</p>`;
     grid.parentElement.insertBefore(thresholdInfo, grid);
+
+    // Create image preview popup (hidden by default)
+    let previewPopup = document.getElementById('imagePreviewPopup');
+    if (!previewPopup) {
+        previewPopup = document.createElement('div');
+        previewPopup.id = 'imagePreviewPopup';
+        previewPopup.className = 'image-preview-popup';
+        previewPopup.style.width = '450px';
+        previewPopup.style.height = '550px';
+        previewPopup.innerHTML = '<img id="previewPopupImage" src="" alt="Preview" class="preview-popup-image" style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">';
+        document.body.appendChild(previewPopup);
+    }
 
     results.forEach((result, index) => {
         const card = document.createElement('div');
@@ -213,6 +230,31 @@ function displayResults(results) {
             </div>
         `;
 
+        // Add hover event listeners for image preview
+        const resultImage = card.querySelector('.result-image');
+        resultImage.style.cursor = 'pointer';
+        
+        resultImage.addEventListener('mouseenter', function(e) {
+            const popupImg = document.getElementById('previewPopupImage');
+            popupImg.src = imageUrl;
+            previewPopup.style.display = 'block';
+            previewPopup.style.visibility = 'visible';
+            previewPopup.style.opacity = '1';
+            // Center the popup in the viewport
+            const popupWidth = 450;
+            const popupHeight = 550;
+            previewPopup.style.left = ((window.innerWidth - popupWidth) / 2) + 'px';
+            previewPopup.style.top = ((window.innerHeight - popupHeight) / 2) + 'px';
+        });
+
+        resultImage.addEventListener('mousemove', function(e) {
+            // Do nothing - popup stays centered
+        });
+
+        resultImage.addEventListener('mouseleave', function(e) {
+            previewPopup.style.display = 'none';
+        });
+
         grid.appendChild(card);
     });
 }
@@ -220,11 +262,14 @@ function displayResults(results) {
 function resetSearch() {
     currentImageFile = null;
     document.getElementById('searchImageInput').value = '';
-    document.getElementById('searchUploadArea').style.borderColor = 'var(--primary-color)';
-    document.getElementById('searchUploadArea').querySelector('.upload-placeholder').innerHTML = `
-        <span class="upload-icon">📸</span>
-        <p>Drag & drop an image here or click to browse</p>
-        <p class="text-small">Supported: JPG, PNG, BMP, TIFF</p>
+    const uploadArea = document.getElementById('searchUploadArea');
+    uploadArea.style.borderColor = 'var(--primary-color)';
+    uploadArea.innerHTML = `
+        <div class="upload-placeholder">
+            <span class="upload-icon">📸</span>
+            <p>Drag & drop an image here or click to browse</p>
+            <p class="text-small">Supported: JPG, PNG, BMP, TIFF</p>
+        </div>
     `;
     document.getElementById('searchButton').disabled = true;
     document.getElementById('searchResults').style.display = 'none';

@@ -1,25 +1,4 @@
-"""Metadata storage for indexed images using JSON persistence.
-
-This module manages all image metadata and FAISS index mappings:
-
-Stored Data:
-    - images: Dict mapping image_id -> metadata
-        * filename: Original uploaded filename
-        * added_at: ISO timestamp of indexing
-        * shape_vec: Chain embedding (768-dim vector)
-        * pendant_vec: Pendant embedding (768-dim vector)
-        * color_vec: HSV histogram (4096-dim vector)
-        * image_path: Local file path
-    
-    - index_mapping: List mapping FAISS index position -> image_id
-
-Usage:
-    store = MetadataStore()
-    store.add_image(image_id, filename, shape_vec=..., pendant_vec=..., color_vec=...)
-    metadata = store.get_image(image_id)
-    store.save()  # Write to disk
-"""
-
+"""Metadata storage for indexed images."""
 import json
 import os
 from typing import Dict, List, Optional
@@ -28,11 +7,7 @@ import config
 
 
 class MetadataStore:
-    """JSON-based persistent metadata storage for indexed images.
-    
-    Stores embeddings and metadata for all indexed images, enabling
-    re-ranking and metadata retrieval without re-computation.
-    """
+    """Simple JSON-based metadata storage."""
     
     def __init__(self, db_path: str = config.METADATA_DB):
         """
@@ -45,23 +20,7 @@ class MetadataStore:
         self.data: Dict = self._load()
     
     def _load(self) -> Dict:
-        """Load metadata from disk into memory.
-        
-        Reads JSON metadata file and parses it. If file doesn't exist or is
-        corrupted, returns empty structure:
-            {
-                "images": {},           # image_id -> metadata dicts
-                "index_mapping": []     # FAISS_idx -> image_id list
-            }
-        
-        Returns:
-            Dict with "images" and "index_mapping" keys
-        
-        Error Handling:
-            - Missing file: Start with empty metadata
-            - Invalid JSON: Log warning and start fresh
-            - Concurrent modifications: May fail (not production-proof)
-        """
+        """Load metadata from disk."""
         if os.path.exists(self.db_path):
             try:
                 with open(self.db_path, "r") as f:
@@ -78,23 +37,13 @@ class MetadataStore:
             json.dump(self.data, f, indent=2)
     
     def add_image(self, image_id: str, filename: str, **metadata) -> None:
-        """Add or update image metadata entry.
-        
-        Stores all image embeddings and metadata in memory, then persists to disk.
-        Each image entry includes timestamp of when it was indexed.
+        """
+        Add image metadata.
         
         Args:
-            image_id: Unique identifier (typically UUID)
-            filename: Original filename from upload
-            **metadata: Additional fields stored as-is:
-                - shape_vec: Chain embedding [768]
-                - pendant_vec: Pendant embedding [768]
-                - color_vec: HSV histogram [4096]
-                - image_path: Local file path
-        
-        Side Effects:
-            - Updates self.data["images"][image_id]
-            - Calls save() to persist to disk immediately
+            image_id: Unique image identifier
+            filename: Original filename
+            **metadata: Additional metadata (stored as-is)
         """
         self.data["images"][image_id] = {
             "filename": filename,

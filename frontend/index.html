@@ -36,28 +36,24 @@
                     
                     <!-- Upload Area -->
                     <div class="upload-area" id="searchUploadArea">
-                        <div class="upload-placeholder">
+                        <div class="upload-placeholder" id="searchPlaceholder">
                             <span class="upload-icon">📸</span>
                             <p>Drag & drop an image here or click to browse</p>
                             <p class="text-small">Supported: JPG, PNG, BMP, TIFF</p>
+                        </div>
+                        <div class="image-preview" id="searchImagePreview" style="display: none;">
+                            <img id="previewImage" src="" alt="Preview">
+                            <div class="preview-overlay">
+                                <p class="preview-filename" id="previewFilename"></p>
+                                <p class="change-image">Click to change image</p>
+                            </div>
                         </div>
                         <input type="file" id="searchImageInput" class="file-input" accept="image/*">
                     </div>
 
                     <!-- Weight Controls -->
                     <div class="controls-section">
-                        <h3>Adjust Similarity & Threshold</h3>
-                        
-                        <!-- Confidence Threshold -->
-                        <div class="threshold-control">
-                            <label for="confidenceThreshold">
-                                <span class="weight-label">✨ Confidence Threshold</span>
-                                <span class="weight-value" id="confidenceThresholdValue">70%</span>
-                            </label>
-                            <input type="range" id="confidenceThreshold" min="0" max="100" step="5" value="70" class="slider">
-                            <p class="help-text">Only show results with confidence above this level (0% = all results, 100% = perfect matches only)</p>
-                        </div>
-
+                        <h3>Adjust Similarity Weights</h3>
                         <div class="weight-controls">
                             <div class="weight-control">
                                 <label for="shapeWeight">
@@ -71,18 +67,18 @@
                             <div class="weight-control">
                                 <label for="pendantWeight">
                                     <span class="weight-label">💎 Pendant Weight</span>
-                                    <span class="weight-value" id="pendantWeightValue">0.40</span>
+                                    <span class="weight-value" id="pendantWeightValue">0.20</span>
                                 </label>
-                                <input type="range" id="pendantWeight" min="0" max="1" step="0.05" value="0.4" class="slider">
+                                <input type="range" id="pendantWeight" min="0" max="1" step="0.05" value="0.2" class="slider">
                                 <p class="help-text">Focus on pendant/gemstone design</p>
                             </div>
 
                             <div class="weight-control">
                                 <label for="colorWeight">
                                     <span class="weight-label">🎨 Color Weight</span>
-                                    <span class="weight-value" id="colorWeightValue">0.10</span>
+                                    <span class="weight-value" id="colorWeightValue">0.30</span>
                                 </label>
-                                <input type="range" id="colorWeight" min="0" max="1" step="0.05" value="0.1" class="slider">
+                                <input type="range" id="colorWeight" min="0" max="1" step="0.05" value="0.3" class="slider">
                                 <p class="help-text">Focus on color/material properties</p>
                             </div>
                         </div>

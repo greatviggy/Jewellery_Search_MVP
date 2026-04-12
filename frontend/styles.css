@@ -203,8 +203,84 @@ h3 {
     color: var(--text-light);
 }
 
+.image-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+    height: 300px;
+    pointer-events: none;
+}
+
+.image-preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.preview-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    color: white;
+    pointer-events: none;
+}
+
+.upload-area:hover .preview-overlay {
+    opacity: 1;
+}
+
+.preview-filename {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+    word-break: break-word;
+    max-width: 90%;
+}
+
+.change-image {
+    font-size: 0.85rem;
+    opacity: 0.9;
+}
+
 .file-input {
     display: none;
+}
+
+/* Image Preview Popup */
+.image-preview-popup {
+    display: none;
+    position: fixed;
+    z-index: 999999;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.3);
+    padding: 12px;
+    max-width: 450px;
+    max-height: 550px;
+    pointer-events: none;
+    border: 2px solid var(--primary-color);
+}
+
+.preview-popup-image {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+    display: block;
+    object-fit: contain;
+    width: 100%;
 }
 
 /* Controls Section */
@@ -247,28 +323,6 @@ h3 {
     border-radius: 20px;
     font-size: 0.85rem;
     font-weight: 600;
-}
-
-.threshold-control {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 1.5rem;
-    padding: 1rem;
-    background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.1) 0%, rgba(var(--primary-rgb), 0.05) 100%);
-    border-radius: 8px;
-    border-left: 4px solid var(--primary-color);
-}
-
-.threshold-control label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
-}
-
-.threshold-control .slider {
-    margin: 0.75rem 0;
 }
 
 .slider {
@@ -407,21 +461,6 @@ h3 {
     margin-top: 2rem;
 }
 
-.threshold-info {
-    background: linear-gradient(135deg, var(--success-color) 0%, rgba(76, 175, 80, 0.8) 100%);
-    color: white;
-    padding: 1rem;
-    border-radius: 8px;
-    margin-bottom: 1rem;
-    text-align: center;
-    font-weight: 500;
-    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
-}
-
-.threshold-info p {
-    margin: 0;
-}
-
 .results-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -466,6 +505,12 @@ h3 {
     height: 180px;
     object-fit: cover;
     display: block;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.result-image:hover {
+    transform: scale(1.02);
 }
 
 .result-info {

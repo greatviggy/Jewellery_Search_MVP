@@ -1,24 +1,4 @@
-"""Search service implementing two-stage retrieval with weighted scoring.
-
-Implements a two-stage search pipeline:
-
-    Stage 1 - Fast Initial Retrieval:
-        - Query the shape index with FAISS
-        - Retrieve top-50 candidates (IndexFlatIP is exact, no LSH)
-        - Fast because we only search one index
-    
-    Stage 2 - Re-ranking and Scoring:
-        - Compute pendant embeddings and HSV color similarities
-        - Combine three scores with configurable weights:
-            * Shape:   w_shape=0.5    (structure)
-            * Pendant: w_pendant=0.4  (detail)
-            * Color:   w_color=0.1    (color)
-        - Return top-5 ranked results
-
-Weighted Score Formula:
-    final_score = (w_shape * shape_sim + w_pendant * pendant_sim + w_color * color_sim)
-"""
-
+"""Search service with weighted similarity scoring."""
 import numpy as np
 from typing import List, Tuple, Dict
 import config
@@ -27,11 +7,7 @@ from db.metadata_store import get_metadata_store
 
 
 class SearchService:
-    """Service implementing two-stage similarity search with weighted re-ranking.
-    
-    Efficiently searches large collections using shape-based initial retrieval,
-    then re-ranks candidates using pendant + color features.
-    """
+    """Service for searching similar images with weighted scoring."""
     
     def __init__(self):
         """Initialize search service."""
@@ -122,6 +98,11 @@ class SearchService:
                 color_score = self._cosine_similarity(color_vec, color_stored)
             else:
                 color_score = 0.0
+            
+            # Filter out results with significantly different colors
+            if color_score < config.MIN_COLOR_SIMILARITY:
+                print(f"Debug: Skipping {image_id} - color mismatch (score: {color_score:.2f} < {config.MIN_COLOR_SIMILARITY})")
+                continue
             
             # Weighted combination using provided weights
             final_score = (

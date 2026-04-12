@@ -1,20 +1,4 @@
-"""DINOv2 embedding service for image-to-vector conversion.
-
-This module provides high-quality 768-dimensional embeddings using the DINOv2 model.
-DINOv2 is a transformer-based model that learns rich image features without labels.
-
-Usage:
-    service = EmbeddingService()  # Singleton pattern
-    embedding = service.get_embedding(image)  # Get single embedding
-    embeddings = service.get_batch_embeddings(images)  # Get batch
-
-Model Details:
-    - Name: DINOv2-base (Vision Transformer B/14)
-    - Output dimension: 768
-    - Device: CPU or CUDA (configurable)
-    - Normalization: L2 normalized output
-"""
-
+"""DINOv2 embedding service."""
 import torch
 import numpy as np
 from transformers import AutoImageProcessor, AutoModel
@@ -23,14 +7,7 @@ from utils.preprocessing import prepare_for_model
 
 
 class EmbeddingService:
-    """Service for generating image embeddings using DINOv2 model.
-    
-    Features:
-        - Loads DINOv2 model once in memory (singleton pattern)
-        - Provides single and batch embedding generation
-        - Output vectors are L2 normalized for cosine similarity
-        - Handles invalid images gracefully
-    """
+    """Service for generating image embeddings using DINOv2."""
     
     _instance = None
     
@@ -42,67 +19,45 @@ class EmbeddingService:
         return cls._instance
     
     def __init__(self):
-        """Initialize the embedding service with DINOv2 model.
-        
-        Loads the DINOv2-base transformer model from Hugging Face hub.
-        Model is loaded once and reused for all embedding requests (efficiency).
-        """
+        """Initialize the embedding service with DINOv2 model."""
         if self._initialized:
             return
         
-        # Load model and processor from Hugging Face
         print(f"Loading {config.MODEL_NAME} on device: {config.DEVICE}")
         
-        # Processor handles image preprocessing (resizing, normalization)
         self.device = config.DEVICE
         self.processor = AutoImageProcessor.from_pretrained(config.MODEL_NAME)
-        
-        # Load the transformer model and move to GPU/CPU
         self.model = AutoModel.from_pretrained(config.MODEL_NAME).to(self.device)
-        
-        # Set to evaluation mode (disable dropout, batch norm updates)
         self.model.eval()
         
         self._initialized = True
         print("Embedding service initialized successfully")
     
     def get_embedding(self, image: np.ndarray) -> np.ndarray:
-        """Generate embedding for a single image.
-        
-        Processes image through DINOv2 transformer to produce a 768-dimensional
-        embedding vector. Output is L2-normalized for cosine similarity search.
+        """
+        Generate embedding for a single image.
         
         Args:
             image: RGB image (values 0-255), shape (H, W, 3)
         
         Returns:
-            Embedding vector of shape (768,), float32, L2-normalized
-        
-        Raises:
-            ValueError: If image is None or invalid
+            Embedding vector of shape (embedding_dim,), float32
         """
         if image is None or image.size == 0:
             raise ValueError("Invalid image provided")
         
-        # Preprocess image using the model's processor
-        # Returns: pixel_values (tensor), attention_mask (tensor)
+        # Process image
         inputs = self.processor(images=image, return_tensors="pt")
-        
-        # Move tensors to correct device (GPU or CPU)
         inputs = {k: v.to(self.device) for k, v in inputs.items()}
         
-        # Forward pass through DINOv2 transformer
-        # No gradients needed (inference mode)
+        # Forward pass
         with torch.no_grad():
             outputs = self.model(**inputs)
         
-        # Extract [CLS] token embedding (index 0 of sequence)
-        # last_hidden_state shape: (1, seq_len, 768)
-        # outputs.last_hidden_state[:, 0, :] extracts [CLS] token: (1, 768)
+        # Extract embedding (last hidden state, mean pooling)
         embedding = outputs.last_hidden_state[:, 0, :].squeeze(0)
         
-        # L2 normalization for cosine similarity
-        # For normalized vectors, cosine similarity = dot product
+        # L2 normalize
         embedding = torch.nn.functional.normalize(embedding, p=2, dim=0)
         
         return embedding.cpu().numpy().astype(np.float32)

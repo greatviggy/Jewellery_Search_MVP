@@ -1,25 +1,4 @@
-"""Batch indexing script for bulk processing of image collections.
-
-This script processes directories of images, generating embeddings and
-building FAISS indexes for efficient similarity search.
-
-Usage:
-    python batch_index.py /path/to/images
-
-Steps for each image:
-    1. Read and validate image file
-    2. Preprocess: resize, split into chain/pendant
-    3. Generate embeddings: DINOv2 for chain and pendant
-    4. Extract color features: HSV histogram
-    5. Add to FAISS indexes
-    6. Store metadata
-
-Output:
-    - Updates data/indexes/shape_index.faiss
-    - Updates data/indexes/pendant_index.faiss
-    - Updates data/metadata.json
-"""
-
+"""Batch indexing script for preprocessing images and building indexes."""
 import os
 import cv2
 import argparse
@@ -36,15 +15,11 @@ from utils.color import get_color_histogram
 
 
 def index_images(image_dir: str) -> None:
-    """Index all images in a directory and build FAISS indexes.
-    
-    Walks through directory, identifies valid image files, generates
-    embeddings, and adds to FAISS indexes. Handles errors gracefully.
+    """
+    Index all images from a directory.
     
     Args:
-        image_dir: Path to directory containing image files
-    
-    Supported formats: .jpg, .jpeg, .png, .bmp, .tiff
+        image_dir: Path to directory containing images
     """
     image_dir = Path(image_dir)
     if not image_dir.exists():
@@ -52,12 +27,11 @@ def index_images(image_dir: str) -> None:
         return
     
     # Initialize services
-    # Get singleton instances that manage embeddings, indexes, and metadata
     embedding_service = get_embedding_service()
     faiss_service = get_faiss_service()
     metadata_store = get_metadata_store()
     
-    # Identify all image files (case-insensitive extension matching)
+    # Get all image files
     image_extensions = {'.jpg', '.jpeg', '.png', '.bmp', '.tiff'}
     image_files = [
         f for f in image_dir.iterdir()

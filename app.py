@@ -1,23 +1,4 @@
-"""Production-ready FastAPI app for jewellery image search.
-
-A RESTful API service for similarity-based jewellery image retrieval using:
-- DINOv2 embeddings (768-dim vectors)
-- FAISS indexes for fast similarity search
-- HSV color histograms for color-based retrieval
-- Two-stage search: (1) shape-based retrieval, (2) pendant+color re-ranking
-
-Endpoints:
-    POST /upload - Upload and index a new image
-    POST /search - Search for similar images
-    GET /images/{image_id} - Retrieve indexed image
-    GET /images - List all indexed images
-    GET /stats - Get index statistics
-    GET /health - Health check
-
-Configuration:
-    See config.py for model, path, and search parameters
-"""
-
+"""Production-ready FastAPI app for jewellery image search."""
 import uuid
 from io import BytesIO
 import cv2
@@ -26,7 +7,7 @@ import os
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Query, Form
+from fastapi import FastAPI, UploadFile, File, HTTPException, Query
 from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -37,27 +18,15 @@ from services.search_service import get_search_service
 from db.metadata_store import get_metadata_store
 from utils.preprocessing import preprocess_image
 from utils.color import get_color_histogram
-
-# Global service instances (initialized in lifespan)
-embedding_service = None  # DINOv2 embedding generator
-faiss_service = None      # FAISS index manager
-search_service = None     # Search and ranking logic
-metadata_store = None     # Image metadata storage
+embedding_service = None
+faiss_service = None
+search_service = None
+metadata_store = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Manage application startup and shutdown lifecycle.
-    
-    Startup:
-        - Load DINOv2 model
-        - Initialize FAISS indexes (load from disk or create new)
-        - Load metadata store
-    
-    Shutdown:
-        - Save FAISS indexes to disk
-        - Save metadata to JSON
-    """
+    """Startup and shutdown logic."""
     global embedding_service, faiss_service, search_service, metadata_store
     
     # Startup
@@ -189,22 +158,20 @@ async def upload_image(file: UploadFile = File(...)):
 @app.post("/search")
 async def search_image(
     file: UploadFile = File(...),
-    shape_weight: float = Form(None),
-    pendant_weight: float = Form(None),
-    color_weight: float = Form(None),
-    confidence_threshold: float = Form(0.0)
+    shape_weight: float = Query(None),
+    pendant_weight: float = Query(None),
+    color_weight: float = Query(None)
 ):
     """
     Search for similar images.
     
-    Form Parameters:
+    Query Parameters:
         shape_weight: Custom weight for shape similarity (0-1)
         pendant_weight: Custom weight for pendant similarity (0-1)
         color_weight: Custom weight for color similarity (0-1)
-        confidence_threshold: Minimum confidence score to include results (0-1, default: 0.0)
     
     Returns:
-        - results: List of similar images with scores above threshold
+        - results: List of top-5 similar images with scores
         - query_info: Metadata about the query
     """
     try:
@@ -243,14 +210,6 @@ async def search_image(
             color_weight=color_weight
         )
         
-        # Filter results by confidence threshold
-        print(f"DEBUG: confidence_threshold = {confidence_threshold}, type = {type(confidence_threshold)}")
-        print(f"DEBUG: Total results before filtering: {len(results)}")
-        filtered_results = [r for r in results if r["score"] >= confidence_threshold]
-        print(f"DEBUG: Total results after filtering: {len(filtered_results)}")
-        for idx, r in enumerate(filtered_results[:3]):  # Show first 3
-            print(f"DEBUG: Result {idx}: score={r['score']}, threshold={confidence_threshold}, passes={r['score'] >= confidence_threshold}")
-        
         # Format results
         formatted_results = [
             {
@@ -262,7 +221,7 @@ async def search_image(
                 "pendant_score": round(r["pendant_score"], 4),
                 "color_score": round(r["color_score"], 4)
             }
-            for idx, r in enumerate(filtered_results)
+            for idx, r in enumerate(results)
         ]
         
         return {
@@ -418,5 +377,5 @@ if frontend_path.exists():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8082)
 
